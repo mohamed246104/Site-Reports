@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تقرير موقع</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="toolbar">
+        <div>
+          <p class="eyebrow">توثيق أعمال الموقع</p>
+          <h1>تقرير الموقع</h1>
+        </div>
+        <div class="toolbar-actions">
+          <button id="printButton" class="print-button" type="button">
+            طباعة / حفظ PDF
+          </button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <form id="reportForm" class="editor-panel">
+          <h2>بيانات التقرير</h2>
+          <div class="form-grid">
+            <label>
+              اسم المشروع
+              <input name="projectName" type="text" placeholder="مثال: مشروع إنشاء المبنى" required />
+            </label>
+            <input name="consultantName" type="text" value="الريف للاستشارات الهندسية ذ.م.م-ش.ش.و" readonly />
+            <label>
+              المقاول الرئيسي
+              <input name="contractorName" type="text" placeholder="اسم المقاول الرئيسي" required />
+            </label>
+            <label>
+              تاريخ الزيارة
+              <div class="date-row">
+                <input name="reportDate" type="date" required />
+                <button id="todayDateButton" class="date-button" type="button">اليوم تلقائيًا</button>
+              </div>
+            </label>
+            <label>
+              الموقع
+              <div class="location-row">
+                <input name="location" type="text" placeholder="عنوان الموقع أو الإحداثيات" required />
+                <button id="locationButton" class="location-button" type="button">تحديد موقعي</button>
+              </div>
+            </label>
+            <label>
+              إعداد بواسطة
+              <input name="preparedBy" type="text" value="م.محمد الزعبي" readonly required />
+            </label>
+          </div>
+
+          <div class="photos-heading">
+            <div>
+              <h2>الصور والملاحظات</h2>
+              <p>أضف الصور بالتتابع واكتب ملاحظة لكل صورة</p>
+            </div>
+            <div class="photo-actions">
+              <label class="add-photo-button gallery-button" for="galleryInput">
+                <input id="galleryInput" type="file" accept="image/*" multiple />
+                معرض الصور
+              </label>
+              <label class="add-photo-button camera-button" for="cameraInput">
+                <input id="cameraInput" type="file" accept="image/*" capture="environment" />
+                تصوير بالكاميرا
+              </label>
+            </div>
+          </div>
+
+          <div id="photoList" class="photo-list"></div>
+
+          <div class="form-actions">
+            <button id="clearButton" class="clear-button" type="button">مسح الكل</button>
+            <button class="save-button" type="submit">حفظ المسودة</button>
+          </div>
+          <p id="saveStatus" class="save-status" role="status"></p>
+        </form>
+
+        <aside class="preview-panel">
+          <div class="preview-label">معاينة التقرير</div>
+          <article id="reportPreview" class="report-page">
+            <header class="report-header">
+              <div class="report-top-row">
+                <div class="report-date">
+                  <span id="previewDate"></span>
+                </div>
+                <img id="previewLogo" class="report-logo" src="assets/consultant-logo.jpg" alt="شعار المكتب" />
+              </div>
+              <h2 class="report-title">تقرير زيارة موقع</h2>
+            </header>
+
+            <dl class="report-details">
+              <div>
+                <dt>اسم المشروع</dt>
+                <dd id="previewProjectNameDetails">—</dd>
+              </div>
+              <div>
+                <dd id="previewConsultantName">الريف للاستشارات الهندسية ذ.م.م-ش.ش.و</dd>
+              </div>
+              <div>
+                <dt>المقاول الرئيسي</dt>
+                <dd id="previewContractorName">—</dd>
+              </div>
+              <div>
+                <dt>الموقع</dt>
+                <dd id="previewLocation">—</dd>
+              </div>
+              <div>
+                <dt>إعداد بواسطة</dt>
+                <dd id="previewPreparedBy">—</dd>
+              </div>
+            </dl>
+
+            <div id="previewPhotos" class="preview-photos">
+              <p class="empty-preview">ستظهر الصور والملاحظات هنا بعد إضافتها.</p>
+            </div>
+          </article>
+        </aside>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
