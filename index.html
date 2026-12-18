@@ -51,6 +51,19 @@
               إعداد بواسطة
               <input name="preparedBy" type="text" value="م.محمد الزعبي" readonly required />
             </label>
+            <label>
+              حالة تقدم العمل
+              <select name="workStatus" required>
+                <option value="" selected disabled>اختر حالة تقدم العمل</option>
+                <option value="على المسار">على المسار</option>
+                <option value="متأخر">متأخر</option>
+                <option value="مكتمل">مكتمل</option>
+              </select>
+            </label>
+            <label>
+              نسبة الإنجاز (%)
+              <input name="progressPercent" type="number" min="0" max="100" step="1" placeholder="من 0 إلى 100" required />
+            </label>
           </div>
 
           <div class="photos-heading">
@@ -111,6 +124,14 @@
               <div>
                 <dt>إعداد بواسطة</dt>
                 <dd id="previewPreparedBy">—</dd>
+              </div>
+              <div>
+                <dt>حالة تقدم العمل</dt>
+                <dd id="previewWorkStatus">—</dd>
+              </div>
+              <div>
+                <dt>نسبة الإنجاز</dt>
+                <dd id="previewProgressPercent">—</dd>
               </div>
             </dl>
 

@@ -16,6 +16,8 @@ const fieldIds = {
   preparedBy: "previewPreparedBy",
   contractorName: "previewContractorName",
   consultantName: "previewConsultantName",
+  workStatus: "previewWorkStatus",
+  progressPercent: "previewProgressPercent",
 };
 
 let photos = [];
@@ -57,6 +59,10 @@ function updatePreview() {
     form.elements.contractorName.value || "—";
   document.querySelector("#previewConsultantName").textContent =
     form.elements.consultantName.value;
+  document.querySelector("#previewWorkStatus").textContent =
+    form.elements.workStatus.value || "—";
+  document.querySelector("#previewProgressPercent").textContent =
+    form.elements.progressPercent.value ? `${form.elements.progressPercent.value}%` : "—";
 
   const dateValue = form.elements.reportDate.value;
   document.querySelector("#previewDate").textContent = dateValue
@@ -187,6 +193,10 @@ form.addEventListener("input", (event) => {
       preparedByName;
     document.querySelector("#previewContractorName").textContent =
       form.elements.contractorName.value || "—";
+    document.querySelector("#previewWorkStatus").textContent =
+      form.elements.workStatus.value || "—";
+    document.querySelector("#previewProgressPercent").textContent =
+      form.elements.progressPercent.value ? `${form.elements.progressPercent.value}%` : "—";
 
     const dateValue = form.elements.reportDate.value;
     document.querySelector("#previewDate").textContent = dateValue
