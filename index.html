@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تقرير موقع</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="toolbar">
+        <div>
+          <p class="eyebrow">توثيق أعمال الموقع</p>
+          <h1>تقرير الموقع</h1>
+        </div>
+        <div class="toolbar-actions">
+          <button id="printButton" class="print-button" type="button">
+            طباعة / حفظ PDF
+          </button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <form id="reportForm" class="editor-panel">
+          <h2>بيانات التقرير</h2>
+          <div class="form-grid">
+            <label>
+              اسم المشروع
+              <input name="projectName" type="text" placeholder="مثال: مشروع إنشاء المبنى" required />
+            </label>
+            <input name="consultantName" type="text" value="الريف للاستشارات الهندسية ذ.م.م-ش.ش.و" readonly />
+            <label>
+              المقاول الرئيسي
+              <input name="contractorName" type="text" placeholder="اسم المقاول الرئيسي" required />
+            </label>
+            <label>
+              تاريخ الزيارة
+              <div class="date-row">
+                <input name="reportDate" type="date" required />
+                <button id="todayDateButton" class="date-button" type="button">اليوم تلقائيًا</button>
+              </div>
+            </label>
+            <label>
+              التاريخ المذكور في الفقرة
+              <input name="statementDate" type="date" required />
+            </label>
+            <label>
+              الموقع
+              <div class="location-row">
+                <input name="location" type="text" placeholder="عنوان الموقع أو الإحداثيات" required />
+                <button id="locationButton" class="location-button" type="button">تحديد موقعي</button>
+              </div>
+            </label>
+            <label>
+              إعداد بواسطة
+              <input name="preparedBy" type="text" value="م.محمد الزعبي" readonly required />
+            </label>
+            <label>
+              حالة تقدم العمل
+              <select name="workStatus" required>
+                <option value="" selected disabled>اختر حالة تقدم العمل</option>
+                <option value="على المسار">على المسار</option>
+                <option value="متأخر">متأخر</option>
+                <option value="مكتمل">مكتمل</option>
+              </select>
+            </label>
+            <label>
+              نسبة الإنجاز (%)
+              <input name="progressPercent" type="number" min="0" max="100" step="1" placeholder="من 0 إلى 100" required />
+            </label>
+          </div>
+
+          <div class="ongoing-work-editor">
+            <div class="ongoing-work-heading">
+              <h2>الأعمال الجارية في الموقع</h2>
+              <button id="addWorkItemButton" class="add-work-button" type="button">إضافة بند</button>
+            </div>
+            <div id="workItemsList" class="work-items-list"></div>
+          </div>
+
+          <div class="consultant-directions-editor">
+            <div class="ongoing-work-heading">
+              <h2>توجيهات الاستشاري</h2>
+              <button id="addDirectionItemButton" class="add-work-button" type="button">إضافة بند</button>
+            </div>
+            <div id="directionItemsList" class="work-items-list"></div>
+          </div>
+
+          <div class="safety-notes-editor">
+            <div class="ongoing-work-heading">
+              <h2>ملاحظات نظافة الموقع وإجراءات الأمن والسلامة</h2>
+              <button id="addSafetyItemButton" class="add-work-button" type="button">إضافة بند</button>
+            </div>
+            <div id="safetyItemsList" class="work-items-list"></div>
+          </div>
+
+          <div class="photos-heading">
+            <div>
+              <h2>الصور والملاحظات</h2>
+              <p>أضف الصور بالتتابع واكتب ملاحظة لكل صورة</p>
+            </div>
+            <div class="photo-actions">
+              <label class="add-photo-button gallery-button" for="galleryInput">
+                <input id="galleryInput" type="file" accept="image/*" multiple />
+                معرض الصور
+              </label>
+              <label class="add-photo-button camera-button" for="cameraInput">
+                <input id="cameraInput" type="file" accept="image/*" capture="environment" />
+                تصوير بالكاميرا
+              </label>
+            </div>
+          </div>
+
+          <div id="photoList" class="photo-list"></div>
+
+          <div class="form-actions">
+            <button id="clearButton" class="clear-button" type="button">مسح الكل</button>
+            <button class="save-button" type="submit">حفظ المسودة</button>
+          </div>
+          <p id="saveStatus" class="save-status" role="status"></p>
+        </form>
+
+        <aside class="preview-panel">
+          <div class="preview-label">معاينة التقرير</div>
+          <article id="reportPreview" class="report-page">
+            <header class="report-header">
+              <div class="report-top-row">
+                <div class="report-date">
+                  <span id="previewDate"></span>
+                </div>
+                <img id="previewLogo" class="report-logo" src="assets/alreef-letterhead.jpeg" alt="شعار الريف للاستشارات الهندسية" />
+              </div>
+              <div class="report-title-wrap">
+                <h2 class="report-title">تقرير زيارة موقع</h2>
+                <span class="report-title-accent"></span>
+              </div>
+            </header>
+
+            <h3 class="report-section-title">بيانات المشروع</h3>
+            <dl class="report-details">
+              <div>
+                <dt>اسم المشروع</dt>
+                <dd id="previewProjectNameDetails">—</dd>
+              </div>
+              <div>
+                <dt>الاستشاري</dt>
+                <dd id="previewConsultantName">الريف للاستشارات الهندسية ذ.م.م-ش.ش.و</dd>
+              </div>
+              <div>
+                <dt>المقاول الرئيسي</dt>
+                <dd id="previewContractorName">—</dd>
+              </div>
+              <div>
+                <dt>الموقع</dt>
+                <dd id="previewLocation">—</dd>
+              </div>
+              <div>
+                <dt>إعداد بواسطة</dt>
+                <dd id="previewPreparedBy">—</dd>
+              </div>
+            </dl>
+
+            <p class="visit-intro">
+              بناءً على زيارتنا للموقع بتاريخ
+              <strong id="previewVisitIntroDate">—</strong>، تم إعداد هذا التقرير،
+              متضمنًا حالة تقدم الأعمال ونسبة الإنجاز، والأعمال الجارية في الموقع،
+              وتوجيهات الاستشاري، إضافةً إلى أبرز الملاحظات والصور التي تم توثيقها أثناء الزيارة.
+            </p>
+
+            <h3 class="report-section-title">حالة المشروع</h3>
+            <div class="project-status-cards">
+              <section class="project-status-card">
+                <span class="project-status-label">حالة تقدم العمل</span>
+                <strong id="previewWorkStatus" class="status-value">—</strong>
+              </section>
+              <section class="project-status-card">
+                <span class="project-status-label">نسبة الإنجاز</span>
+                <div class="progress-value">
+                  <strong id="previewProgressPercent">—</strong>
+                  <span class="progress-track" aria-hidden="true"><span id="previewProgressBar"></span></span>
+                </div>
+              </section>
+            </div>
+
+            <h3 class="report-section-title">الأعمال الجارية في الموقع</h3>
+            <ol id="previewWorkItems" class="preview-work-items">
+              <li class="empty-work-item">----------</li>
+            </ol>
+
+            <h3 class="report-section-title">توجيهات الاستشاري</h3>
+            <ol id="previewDirectionItems" class="preview-work-items">
+              <li class="empty-work-item">----------</li>
+            </ol>
+
+            <h3 class="report-section-title photos-report-title">الصور والملاحظات الميدانية</h3>
+            <div id="previewPhotos" class="preview-photos">
+              <p class="empty-preview">----------</p>
+            </div>
+
+            <h3 class="report-section-title">ملاحظات نظافة الموقع وإجراءات الأمن والسلامة</h3>
+            <ol id="previewSafetyItems" class="preview-work-items">
+              <li class="empty-work-item">----------</li>
+            </ol>
+
+            <footer class="report-closing">
+              <p>مع فائق الإحترام و التقدير</p>
+              <strong>الريف للاستشارات الهندسية ذ.م.م – ش.ش.و</strong>
+            </footer>
+            <div class="report-page-number" aria-label="رقم الصفحة"></div>
+          </article>
+        </aside>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
