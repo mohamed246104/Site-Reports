@@ -19,6 +19,7 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
@@ -137,6 +138,7 @@ label {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   border: 1px solid #ccd7d1;
@@ -147,9 +149,21 @@ textarea {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-input {
+input,
+select {
   height: 42px;
   padding: 0 11px;
+}
+
+select[name="workStatus"] {
+  color: #24483e;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+select[name="workStatus"] option {
+  color: #24312d;
+  font-size: 0.9rem;
 }
 
 textarea {
@@ -160,6 +174,7 @@ textarea {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   border-color: #4c8877;
   background: #ffffff;
@@ -312,15 +327,23 @@ button {
 }
 
 .report-page {
+  position: relative;
   min-height: 680px;
   padding: 6px 34px 34px;
+  border-top: 5px solid #24483e;
   background: #ffffff;
   box-shadow: 0 5px 16px rgba(31, 55, 47, 0.12);
 }
 
+.report-page > * {
+  position: relative;
+  z-index: 1;
+}
+
 .report-header {
-  padding-bottom: 16px;
-  border-bottom: 3px solid #315d50;
+  margin-bottom: 22px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #dfe7e2;
 }
 
 .report-top-row {
@@ -334,15 +357,28 @@ button {
 
 .report-title {
   width: 100%;
-  margin: 8px 0 0;
+  margin: 0;
   color: #24483e;
-  font-size: 1.35rem;
+  font-size: 1.5rem;
   text-align: center;
 }
 
+.report-title-wrap {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.report-title-accent {
+  width: 54px;
+  height: 3px;
+  border-radius: 2px;
+  background: #d6b46b;
+}
+
 .report-logo {
-  width: 130px;
-  height: 130px;
+  width: 230px;
+  height: 72px;
   border: 0;
   border-radius: 4px;
   object-fit: contain;
@@ -364,39 +400,312 @@ button {
 
 .report-date {
   min-width: 82px;
+  margin-top: 8px;
+  border: 1px solid #e1e8e4;
   border-left: 3px solid #d6b46b;
-  padding-left: 10px;
-  color: #607065;
+  border-radius: 5px;
+  padding: 8px 10px;
+  background: #f7f9f8;
+  color: #41574d;
   font-size: 0.78rem;
   text-align: left;
+}
+
+.report-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 10px;
+  color: #315d50;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.report-section-title::after {
+  height: 1px;
+  flex: 1;
+  background: #dfe7e2;
+  content: "";
 }
 
 .report-details {
   display: grid;
   grid-template-columns: 1fr;
-  margin: 18px 0;
-  border: 1px solid #e1e6e3;
+  gap: 7px;
+  margin: 0 0 20px;
 }
 
 .report-details div {
-  padding: 10px;
-}
-
-.report-details div + div {
-  border-top: 1px solid #e1e6e3;
+  direction: rtl;
+  text-align: right;
+  gap: 14px;
+  min-height: 42px;
+  border: 1px solid #e4eae7;
+  border-right: 3px solid #9bb9ab;
+  border-radius: 5px;
+  padding: 8px 11px;
+  background: #fbfcfb;
 }
 
 .report-details dt {
-  margin-bottom: 5px;
+  margin: 0;
   color: #7a8982;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  direction: rtl;
+  text-align: right;
 }
 
 .report-details dd {
   margin: 0;
   color: #2e3b36;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: right;
+  direction: rtl;
+}
+
+.visit-intro {
+  margin: 0 0 16px;
+  border: 1px solid #e4eae7;
+  border-right: 3px solid #d6b46b;
+  border-radius: 5px;
+  padding: 11px 13px;
+  background: #f8faf9;
+  color: #43554c;
+  font-size: 0.82rem;
+  line-height: 1.8;
+}
+
+.visit-intro strong {
+  color: #24483e;
+}
+
+.project-status-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.project-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  border: 1px solid #dfe8e3;
+  border-top: 3px solid #9bb9ab;
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: #f8faf9;
+}
+
+.project-status-label {
+  color: #64766d;
+  font-size: 0.72rem;
+}
+
+.ongoing-work-editor {
+  margin-bottom: 28px;
+  border-top: 1px solid #edf0ee;
+  padding-top: 18px;
+}
+
+.consultant-directions-editor {
+  margin-bottom: 28px;
+  border-top: 1px solid #edf0ee;
+  padding-top: 18px;
+}
+
+.safety-notes-editor {
+  margin-bottom: 28px;
+  border-top: 1px solid #edf0ee;
+  padding-top: 18px;
+}
+
+.ongoing-work-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ongoing-work-heading h2 {
+  margin: 0;
+  color: #34584e;
+  font-size: 1.05rem;
+}
+
+.add-work-button {
+  border: 1px solid #2f725f;
+  background: #ffffff;
+  color: #2f725f;
+  white-space: nowrap;
+}
+
+.work-items-list {
+  display: grid;
+  gap: 8px;
+}
+
+.work-item-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+}
+
+.work-item-number {
+  color: #607065;
   font-size: 0.82rem;
   font-weight: 700;
+  text-align: center;
+}
+
+.work-item-row input {
+  height: 40px;
+}
+
+.direction-item-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: start;
+}
+
+.direction-item-content {
+  display: grid;
+  gap: 8px;
+}
+
+.direction-image-button {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a6b5ae;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: #ffffff;
+  color: #34584e;
+  cursor: pointer;
+  font-size: 0.78rem;
+}
+
+.direction-image-button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.direction-image-preview {
+  width: 120px;
+  height: 82px;
+  border: 1px solid #dce5e0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.direction-preview-item {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+
+.direction-preview-item img {
+  width: 180px;
+  max-width: 100%;
+  height: 120px;
+  border: 1px solid #dce5e0;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.remove-work-item,
+.remove-direction-item,
+.remove-safety-item {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d8dfdc;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #8a4d45;
+  cursor: pointer;
+}
+
+.preview-work-items {
+  margin: 0 0 20px;
+  border: 1px solid #e4eae7;
+  border-radius: 6px;
+  padding: 10px 34px 10px 12px;
+  background: #fbfcfb;
+  color: #2e3b36;
+  font-size: 0.8rem;
+  line-height: 1.8;
+}
+
+.preview-work-items li {
+  padding-right: 4px;
+}
+
+.empty-work-item {
+  color: #96a29d;
+  list-style: none;
+  text-align: center;
+}
+
+.status-value {
+  border-radius: 99px;
+  padding: 5px 10px;
+  background: #edf2ef;
+  color: #52645a;
+  font-size: 0.78rem;
+}
+
+.status-value[data-status="على المسار"] {
+  background: #e8f4ec;
+  color: #276344;
+}
+
+.status-value[data-status="متأخر"] {
+  background: #fff0e8;
+  color: #a64b27;
+}
+
+.status-value[data-status="مكتمل"] {
+  background: #e9f0fa;
+  color: #315b91;
+}
+
+.progress-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #2e3b36;
+  font-size: 0.8rem;
+}
+
+.progress-track {
+  display: block;
+  width: 92px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e6ece8;
+}
+
+.progress-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #3c8068;
+  transition: width 180ms ease;
 }
 
 .preview-photos {
@@ -407,22 +716,45 @@ button {
 
 .preview-photo {
   break-inside: avoid;
-  border: 1px solid #dde4e0;
+  overflow: hidden;
+  border: 1px solid #dce5e0;
+  border-radius: 7px;
   padding: 7px;
+  background: #ffffff;
+}
+
+.preview-photo-image {
+  position: relative;
 }
 
 .preview-photo img {
   width: 100%;
-  height: 150px;
+  height: 170px;
+  display: block;
+  border-radius: 4px;
   object-fit: cover;
   background: #f1f3f2;
 }
 
+.photo-number {
+  position: absolute;
+  z-index: 1;
+  top: 7px;
+  right: 7px;
+  border-radius: 99px;
+  padding: 4px 8px;
+  background: rgba(36, 72, 62, 0.9);
+  color: #ffffff;
+  font-size: 0.65rem;
+}
+
 .preview-photo p {
-  min-height: 38px;
-  margin: 7px 2px 2px;
+  min-height: 42px;
+  margin: 0;
+  padding: 9px 5px 3px;
+  border-top: 1px solid #edf1ef;
   color: #405048;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -431,6 +763,35 @@ button {
   margin: 70px 0;
   color: #96a29d;
   text-align: center;
+}
+
+.report-closing {
+  margin-top: 32px;
+  margin-bottom: 18px;
+  border-top: 1px solid #dfe7e2;
+  padding-top: 10px;
+  color: #24483e;
+  text-align: center;
+  break-inside: avoid;
+}
+
+.report-closing p {
+  margin: 0 0 5px;
+  color: #607065;
+  font-size: 0.72rem;
+}
+
+.report-closing strong {
+  font-size: 0.78rem;
+}
+
+.report-page-number {
+  position: absolute;
+  bottom: 8mm;
+  left: 10mm;
+  color: #607065;
+  font-size: 0.68rem;
+  direction: ltr;
 }
 
 @media (max-width: 900px) {
@@ -464,6 +825,7 @@ button {
 
   .form-grid,
   .report-details,
+  .project-status-cards,
   .preview-photos {
     grid-template-columns: 1fr;
   }
@@ -499,11 +861,6 @@ button {
   .report-page {
     min-height: 600px;
     padding: 22px;
-  }
-
-  .report-details div + div {
-    border-top: 1px solid #e1e6e3;
-    border-right: 0;
   }
 }
 
@@ -545,6 +902,8 @@ button {
     min-height: 0;
     padding: 0;
     box-shadow: none;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .preview-photos {

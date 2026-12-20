@@ -41,6 +41,10 @@
               </div>
             </label>
             <label>
+              التاريخ المذكور في الفقرة
+              <input name="statementDate" type="date" required />
+            </label>
+            <label>
               الموقع
               <div class="location-row">
                 <input name="location" type="text" placeholder="عنوان الموقع أو الإحداثيات" required />
@@ -64,6 +68,30 @@
               نسبة الإنجاز (%)
               <input name="progressPercent" type="number" min="0" max="100" step="1" placeholder="من 0 إلى 100" required />
             </label>
+          </div>
+
+          <div class="ongoing-work-editor">
+            <div class="ongoing-work-heading">
+              <h2>الأعمال الجارية في الموقع</h2>
+              <button id="addWorkItemButton" class="add-work-button" type="button">إضافة بند</button>
+            </div>
+            <div id="workItemsList" class="work-items-list"></div>
+          </div>
+
+          <div class="consultant-directions-editor">
+            <div class="ongoing-work-heading">
+              <h2>توجيهات الاستشاري</h2>
+              <button id="addDirectionItemButton" class="add-work-button" type="button">إضافة بند</button>
+            </div>
+            <div id="directionItemsList" class="work-items-list"></div>
+          </div>
+
+          <div class="safety-notes-editor">
+            <div class="ongoing-work-heading">
+              <h2>ملاحظات نظافة الموقع وإجراءات الأمن والسلامة</h2>
+              <button id="addSafetyItemButton" class="add-work-button" type="button">إضافة بند</button>
+            </div>
+            <div id="safetyItemsList" class="work-items-list"></div>
           </div>
 
           <div class="photos-heading">
@@ -100,17 +128,22 @@
                 <div class="report-date">
                   <span id="previewDate"></span>
                 </div>
-                <img id="previewLogo" class="report-logo" src="assets/consultant-logo.jpg" alt="شعار المكتب" />
+                <img id="previewLogo" class="report-logo" src="assets/alreef-letterhead.jpeg" alt="شعار الريف للاستشارات الهندسية" />
               </div>
-              <h2 class="report-title">تقرير زيارة موقع</h2>
+              <div class="report-title-wrap">
+                <h2 class="report-title">تقرير زيارة موقع</h2>
+                <span class="report-title-accent"></span>
+              </div>
             </header>
 
+            <h3 class="report-section-title">بيانات المشروع</h3>
             <dl class="report-details">
               <div>
                 <dt>اسم المشروع</dt>
                 <dd id="previewProjectNameDetails">—</dd>
               </div>
               <div>
+                <dt>الاستشاري</dt>
                 <dd id="previewConsultantName">الريف للاستشارات الهندسية ذ.م.م-ش.ش.و</dd>
               </div>
               <div>
@@ -125,19 +158,55 @@
                 <dt>إعداد بواسطة</dt>
                 <dd id="previewPreparedBy">—</dd>
               </div>
-              <div>
-                <dt>حالة تقدم العمل</dt>
-                <dd id="previewWorkStatus">—</dd>
-              </div>
-              <div>
-                <dt>نسبة الإنجاز</dt>
-                <dd id="previewProgressPercent">—</dd>
-              </div>
             </dl>
 
-            <div id="previewPhotos" class="preview-photos">
-              <p class="empty-preview">ستظهر الصور والملاحظات هنا بعد إضافتها.</p>
+            <p class="visit-intro">
+              بناءً على زيارتنا للموقع بتاريخ
+              <strong id="previewVisitIntroDate">—</strong>، تم إعداد هذا التقرير،
+              متضمنًا حالة تقدم الأعمال ونسبة الإنجاز، والأعمال الجارية في الموقع،
+              وتوجيهات الاستشاري، إضافةً إلى أبرز الملاحظات والصور التي تم توثيقها أثناء الزيارة.
+            </p>
+
+            <h3 class="report-section-title">حالة المشروع</h3>
+            <div class="project-status-cards">
+              <section class="project-status-card">
+                <span class="project-status-label">حالة تقدم العمل</span>
+                <strong id="previewWorkStatus" class="status-value">—</strong>
+              </section>
+              <section class="project-status-card">
+                <span class="project-status-label">نسبة الإنجاز</span>
+                <div class="progress-value">
+                  <strong id="previewProgressPercent">—</strong>
+                  <span class="progress-track" aria-hidden="true"><span id="previewProgressBar"></span></span>
+                </div>
+              </section>
             </div>
+
+            <h3 class="report-section-title">الأعمال الجارية في الموقع</h3>
+            <ol id="previewWorkItems" class="preview-work-items">
+              <li class="empty-work-item">----------</li>
+            </ol>
+
+            <h3 class="report-section-title">توجيهات الاستشاري</h3>
+            <ol id="previewDirectionItems" class="preview-work-items">
+              <li class="empty-work-item">----------</li>
+            </ol>
+
+            <h3 class="report-section-title photos-report-title">الصور والملاحظات الميدانية</h3>
+            <div id="previewPhotos" class="preview-photos">
+              <p class="empty-preview">----------</p>
+            </div>
+
+            <h3 class="report-section-title">ملاحظات نظافة الموقع وإجراءات الأمن والسلامة</h3>
+            <ol id="previewSafetyItems" class="preview-work-items">
+              <li class="empty-work-item">----------</li>
+            </ol>
+
+            <footer class="report-closing">
+              <p>مع فائق الإحترام و التقدير</p>
+              <strong>الريف للاستشارات الهندسية ذ.م.م – ش.ش.و</strong>
+            </footer>
+            <div class="report-page-number" aria-label="رقم الصفحة"></div>
           </article>
         </aside>
       </section>

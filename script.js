@@ -9,9 +9,20 @@ const clearButton = document.querySelector("#clearButton");
 const locationButton = document.querySelector("#locationButton");
 const todayDateButton = document.querySelector("#todayDateButton");
 const previewLogo = document.querySelector("#previewLogo");
+const pageNumber = document.querySelector(".report-page-number");
+const addWorkItemButton = document.querySelector("#addWorkItemButton");
+const workItemsList = document.querySelector("#workItemsList");
+const previewWorkItems = document.querySelector("#previewWorkItems");
+const addDirectionItemButton = document.querySelector("#addDirectionItemButton");
+const directionItemsList = document.querySelector("#directionItemsList");
+const previewDirectionItems = document.querySelector("#previewDirectionItems");
+const addSafetyItemButton = document.querySelector("#addSafetyItemButton");
+const safetyItemsList = document.querySelector("#safetyItemsList");
+const previewSafetyItems = document.querySelector("#previewSafetyItems");
 
 const fieldIds = {
   reportDate: "previewDate",
+  statementDate: "previewVisitIntroDate",
   location: "previewLocation",
   preparedBy: "previewPreparedBy",
   contractorName: "previewContractorName",
@@ -21,30 +32,58 @@ const fieldIds = {
 };
 
 let photos = [];
-let logoData = "assets/consultant-logo.jpg";
+let workItems = [];
+let directionItems = [];
+let safetyItems = [];
+let logoData = "assets/alreef-letterhead.jpeg";
 const consultantName = "الريف للاستشارات الهندسية ذ.م.م-ش.ش.و";
 const preparedByName = "م.محمد الزعبي";
+const textDraftKey = "siteReportTextDraft";
+const textDraftLifetime = 24 * 60 * 60 * 1000;
 
 form.elements.reportDate.value = new Date().toISOString().slice(0, 10);
+form.elements.statementDate.value = form.elements.reportDate.value;
 form.elements.preparedBy.value = preparedByName;
+pageNumber.textContent = "Page 1";
 
-function readDraft() {
-  const saved = localStorage.getItem("siteReportDraft");
-  if (!saved) return;
+async function readDraft() {
+  localStorage.removeItem("siteReportDraft");
 
   try {
+    const saved = localStorage.getItem(textDraftKey);
+    if (!saved) return;
+
     const draft = JSON.parse(saved);
+    if (!draft.expiresAt || Date.now() > draft.expiresAt) {
+      localStorage.removeItem(textDraftKey);
+      return;
+    }
+
     Object.entries(fieldIds).forEach(([fieldName]) => {
       if (draft[fieldName] !== undefined) {
         form.elements[fieldName].value = draft[fieldName];
       }
     });
+
+    if (draft.statementDate !== undefined) {
+      form.elements.statementDate.value = draft.statementDate;
+    }
+
     form.elements.consultantName.value = consultantName;
     form.elements.preparedBy.value = preparedByName;
-    photos = draft.photos || [];
-    logoData = draft.logoData || "assets/consultant-logo.jpg";
+    workItems = (draft.workItems || []).map((item) =>
+      typeof item === "string" ? { text: item, image: "" } : { text: item.text || "", image: "" }
+    );
+    directionItems = (draft.directionItems || []).map((item, index) =>
+      typeof item === "string"
+        ? { number: String(index + 1), text: item, image: "" }
+        : { number: String(index + 1), text: item.text || "", image: "" }
+    );
+    safetyItems = (draft.safetyItems || []).map((item) =>
+      typeof item === "string" ? { text: item, image: "" } : { text: item.text || "", image: "" }
+    );
   } catch {
-    localStorage.removeItem("siteReportDraft");
+    localStorage.removeItem(textDraftKey);
   }
 }
 
@@ -59,22 +98,34 @@ function updatePreview() {
     form.elements.contractorName.value || "—";
   document.querySelector("#previewConsultantName").textContent =
     form.elements.consultantName.value;
-  document.querySelector("#previewWorkStatus").textContent =
-    form.elements.workStatus.value || "—";
-  document.querySelector("#previewProgressPercent").textContent =
-    form.elements.progressPercent.value ? `${form.elements.progressPercent.value}%` : "—";
+  updateProgressPreview();
 
-  const dateValue = form.elements.reportDate.value;
+  updateDatePreview(form.elements.reportDate.value);
+  updateStatementDatePreview(form.elements.statementDate.value);
+
+  renderPhotoEditor();
+  renderPhotoPreview();
+  renderWorkItems();
+  renderDirectionItems();
+  renderSafetyItems();
+  previewLogo.src = logoData;
+  previewLogo.hidden = !logoData;
+}
+
+function updateDatePreview(dateValue) {
   document.querySelector("#previewDate").textContent = dateValue
     ? new Intl.DateTimeFormat("ar", { year: "numeric", month: "short", day: "numeric" }).format(
         new Date(`${dateValue}T12:00:00`)
       )
     : "";
+}
 
-  renderPhotoEditor();
-  renderPhotoPreview();
-  previewLogo.src = logoData;
-  previewLogo.hidden = !logoData;
+function updateStatementDatePreview(dateValue) {
+  document.querySelector("#previewVisitIntroDate").textContent = dateValue
+    ? new Intl.DateTimeFormat("ar", { year: "numeric", month: "short", day: "numeric" }).format(
+        new Date(`${dateValue}T12:00:00`)
+      )
+    : "—";
 }
 
 function renderPhotoEditor() {
@@ -100,7 +151,7 @@ function renderPhotoPreview() {
 
   if (photos.length === 0) {
     previewPhotos.innerHTML =
-      '<p class="empty-preview">ستظهر الصور والملاحظات هنا بعد إضافتها.</p>';
+      '<p class="empty-preview">----------</p>';
     return;
   }
 
@@ -108,11 +159,182 @@ function renderPhotoPreview() {
     const card = document.createElement("div");
     card.className = "preview-photo";
     card.innerHTML = `
-      <img src="${photo.data}" alt="صورة الموقع ${index + 1}" />
+      <div class="preview-photo-image">
+        <span class="photo-number">صورة ${index + 1}</span>
+        <img src="${photo.data}" alt="صورة الموقع ${index + 1}" />
+      </div>
       <p>${photo.note ? escapeHtml(photo.note) : `ملاحظة للصورة ${index + 1}`}</p>
     `;
     previewPhotos.appendChild(card);
   });
+}
+
+function renderWorkItems() {
+  workItemsList.innerHTML = "";
+
+  workItems.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "direction-item-row";
+    row.innerHTML = `
+      <span class="work-item-number">${index + 1}</span>
+      <div class="direction-item-content">
+        <input type="text" value="${escapeHtml(item.text)}" data-work-index="${index}" placeholder="اكتب بندًا للأعمال الجارية..." />
+        <label class="direction-image-button">
+          إرفاق صورة
+          <input type="file" accept="image/*" data-work-image="${index}" />
+        </label>
+        ${item.image ? `<img class="direction-image-preview" src="${item.image}" alt="صورة بند الأعمال ${index + 1}" />` : ""}
+      </div>
+      <button class="remove-work-item" type="button" data-remove-work="${index}" aria-label="حذف بند الأعمال">×</button>
+    `;
+    workItemsList.appendChild(row);
+  });
+
+  renderPreviewWorkItems();
+}
+
+function renderPreviewWorkItems() {
+  previewWorkItems.innerHTML = "";
+  if (workItems.length === 0 || workItems.every((item) => item.text.trim() === "" && !item.image)) {
+    previewWorkItems.innerHTML =
+      '<li class="empty-work-item">----------</li>';
+    return;
+  }
+
+  workItems.forEach((item, index) => {
+    if (item.text.trim() === "" && !item.image) return;
+    const listItem = document.createElement("li");
+    listItem.className = "direction-preview-item";
+    if (item.text.trim()) {
+      const text = document.createElement("span");
+      text.textContent = `${index + 1}. ${item.text}`;
+      listItem.appendChild(text);
+    }
+    if (item.image) {
+      const image = document.createElement("img");
+      image.src = item.image;
+      image.alt = "صورة بند الأعمال";
+      listItem.appendChild(image);
+    }
+    previewWorkItems.appendChild(listItem);
+  });
+}
+
+function renderDirectionItems() {
+  directionItemsList.innerHTML = "";
+
+  directionItems.forEach((item, index) => {
+    if (!item.number) item.number = String(index + 1);
+    const row = document.createElement("div");
+    row.className = "direction-item-row";
+    row.innerHTML = `
+      <span class="work-item-number">${index + 1}</span>
+      <div class="direction-item-content">
+        <input type="text" value="${escapeHtml(item.text)}" data-direction-index="${index}" placeholder="اكتب توجيهًا من الاستشاري..." />
+        <label class="direction-image-button">
+          إرفاق صورة
+          <input type="file" accept="image/*" data-direction-image="${index}" />
+        </label>
+        ${item.image ? `<img class="direction-image-preview" src="${item.image}" alt="صورة توجيه الاستشاري ${index + 1}" />` : ""}
+      </div>
+      <button class="remove-direction-item" type="button" data-remove-direction="${index}" aria-label="حذف توجيه الاستشاري">×</button>
+    `;
+    directionItemsList.appendChild(row);
+  });
+
+  renderPreviewDirectionItems();
+}
+
+function renderPreviewDirectionItems() {
+  previewDirectionItems.innerHTML = "";
+  if (directionItems.length === 0 || directionItems.every((item) => item.text.trim() === "" && !item.image)) {
+    previewDirectionItems.innerHTML =
+      '<li class="empty-work-item">----------</li>';
+    return;
+  }
+
+  directionItems.forEach((item, index) => {
+    if (item.text.trim() === "" && !item.image) return;
+    const listItem = document.createElement("li");
+    listItem.className = "direction-preview-item";
+    if (item.text.trim()) {
+      const text = document.createElement("span");
+      text.textContent = `${index + 1}. ${item.text}`;
+      listItem.appendChild(text);
+    }
+    if (item.image) {
+      const image = document.createElement("img");
+      image.src = item.image;
+      image.alt = "صورة توجيه الاستشاري";
+      listItem.appendChild(image);
+    }
+    previewDirectionItems.appendChild(listItem);
+  });
+}
+
+function renderSafetyItems() {
+  safetyItemsList.innerHTML = "";
+
+  safetyItems.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "direction-item-row";
+    row.innerHTML = `
+      <span class="work-item-number">${index + 1}</span>
+      <div class="direction-item-content">
+        <input type="text" value="${escapeHtml(item.text)}" data-safety-index="${index}" placeholder="اكتب ملاحظة نظافة أو إجراء أمن وسلامة..." />
+        <label class="direction-image-button">
+          إرفاق صورة
+          <input type="file" accept="image/*" data-safety-image="${index}" />
+        </label>
+        ${item.image ? `<img class="direction-image-preview" src="${item.image}" alt="صورة ملاحظة السلامة ${index + 1}" />` : ""}
+      </div>
+      <button class="remove-safety-item" type="button" data-remove-safety="${index}" aria-label="حذف الملاحظة">×</button>
+    `;
+    safetyItemsList.appendChild(row);
+  });
+
+  renderPreviewSafetyItems();
+}
+
+function renderPreviewSafetyItems() {
+  previewSafetyItems.innerHTML = "";
+  if (safetyItems.length === 0 || safetyItems.every((item) => item.text.trim() === "" && !item.image)) {
+    previewSafetyItems.innerHTML =
+      '<li class="empty-work-item">----------</li>';
+    return;
+  }
+
+  safetyItems.forEach((item, index) => {
+    if (item.text.trim() === "" && !item.image) return;
+    const listItem = document.createElement("li");
+    listItem.className = "direction-preview-item";
+    if (item.text.trim()) {
+      const text = document.createElement("span");
+      text.textContent = `${index + 1}. ${item.text}`;
+      listItem.appendChild(text);
+    }
+    if (item.image) {
+      const image = document.createElement("img");
+      image.src = item.image;
+      image.alt = "صورة ملاحظة الأمن والسلامة";
+      listItem.appendChild(image);
+    }
+    previewSafetyItems.appendChild(listItem);
+  });
+}
+
+function updateProgressPreview() {
+  const status = form.elements.workStatus.value;
+  const statusElement = document.querySelector("#previewWorkStatus");
+  statusElement.textContent = status || "—";
+  statusElement.dataset.status = status;
+
+  const percentage = Number(form.elements.progressPercent.value);
+  const hasPercentage = form.elements.progressPercent.value !== "";
+  document.querySelector("#previewProgressPercent").textContent =
+    hasPercentage ? `${percentage}%` : "—";
+  document.querySelector("#previewProgressBar").style.width =
+    hasPercentage ? `${Math.min(100, Math.max(0, percentage))}%` : "0%";
 }
 
 function escapeHtml(value) {
@@ -122,16 +344,28 @@ function escapeHtml(value) {
 }
 
 function saveDraft(showStatus = false) {
-  const draft = Object.fromEntries(new FormData(form));
-  draft.photos = photos;
-  draft.logoData = logoData;
+  const draft = {
+    expiresAt: Date.now() + textDraftLifetime,
+    projectName: form.elements.projectName.value,
+    contractorName: form.elements.contractorName.value,
+    reportDate: form.elements.reportDate.value,
+    statementDate: form.elements.statementDate.value,
+    location: form.elements.location.value,
+    workStatus: form.elements.workStatus.value,
+    progressPercent: form.elements.progressPercent.value,
+    workItems: workItems.map((item) => ({ text: item.text })),
+    directionItems: directionItems.map((item) => ({ text: item.text })),
+    safetyItems: safetyItems.map((item) => ({ text: item.text })),
+  };
+
   try {
-    localStorage.setItem("siteReportDraft", JSON.stringify(draft));
-    if (showStatus) {
-      saveStatus.textContent = "تم حفظ المسودة على هذا الجهاز.";
-    }
+    localStorage.setItem(textDraftKey, JSON.stringify(draft));
   } catch {
-    saveStatus.textContent = "تمت إضافة الصور للمعاينة، لكن المسودة كبيرة جدًا للحفظ على هذا الجهاز.";
+    saveStatus.textContent = "تعذر حفظ المسودة النصية على هذا الجهاز.";
+  }
+
+  if (showStatus) {
+    saveStatus.textContent = "تم حفظ البيانات النصية لمدة يوم، والصور لا تُحفظ.";
   }
 }
 
@@ -141,7 +375,7 @@ function resizeImage(file) {
     reader.onload = () => {
       const image = new Image();
       image.onload = () => {
-        const maxSize = 1600;
+        const maxSize = 4800;
         const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(image.width * scale);
@@ -150,7 +384,7 @@ function resizeImage(file) {
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
+        resolve(canvas.toDataURL("image/jpeg", 0.96));
       };
       image.onerror = reject;
       image.src = reader.result;
@@ -179,6 +413,123 @@ async function addPhotos(input) {
 galleryInput.addEventListener("change", () => addPhotos(galleryInput));
 cameraInput.addEventListener("change", () => addPhotos(cameraInput));
 
+addWorkItemButton.addEventListener("click", () => {
+  workItems.push({ text: "", image: "" });
+  renderWorkItems();
+  const input = workItemsList.querySelector(`[data-work-index="${workItems.length - 1}"]`);
+  if (input) input.focus();
+  saveDraft();
+});
+
+workItemsList.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-work-index]");
+  if (!input) return;
+  workItems[Number(input.dataset.workIndex)].text = input.value;
+  renderPreviewWorkItems();
+  saveDraft();
+});
+
+workItemsList.addEventListener("change", async (event) => {
+  const input = event.target.closest("[data-work-image]");
+  if (!input || !input.files[0]) return;
+
+  const index = Number(input.dataset.workImage);
+  try {
+    workItems[index].image = await resizeImage(input.files[0]);
+  } catch {
+    saveStatus.textContent = "تعذر قراءة صورة بند الأعمال. جرّب صورة أخرى.";
+    return;
+  }
+  renderWorkItems();
+  saveDraft();
+});
+
+workItemsList.addEventListener("click", (event) => {
+  const removeButton = event.target.closest("[data-remove-work]");
+  if (!removeButton) return;
+  workItems.splice(Number(removeButton.dataset.removeWork), 1);
+  renderWorkItems();
+  saveDraft();
+});
+
+addDirectionItemButton.addEventListener("click", () => {
+  directionItems.push({ number: directionItems.length + 1, text: "", image: "" });
+  renderDirectionItems();
+  const input = directionItemsList.querySelector(`[data-direction-index="${directionItems.length - 1}"]`);
+  if (input) input.focus();
+  saveDraft();
+});
+
+directionItemsList.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-direction-index]");
+  if (!input) return;
+  directionItems[Number(input.dataset.directionIndex)].text = input.value;
+  renderPreviewDirectionItems();
+  saveDraft();
+});
+
+directionItemsList.addEventListener("change", async (event) => {
+  const input = event.target.closest("[data-direction-image]");
+  if (!input || !input.files[0]) return;
+
+  const index = Number(input.dataset.directionImage);
+  try {
+    directionItems[index].image = await resizeImage(input.files[0]);
+  } catch {
+    saveStatus.textContent = "تعذر قراءة صورة التوجيه. جرّب صورة أخرى.";
+    return;
+  }
+  renderDirectionItems();
+  saveDraft();
+});
+
+directionItemsList.addEventListener("click", (event) => {
+  const removeButton = event.target.closest("[data-remove-direction]");
+  if (!removeButton) return;
+  directionItems.splice(Number(removeButton.dataset.removeDirection), 1);
+  renderDirectionItems();
+  saveDraft();
+});
+
+addSafetyItemButton.addEventListener("click", () => {
+  safetyItems.push({ text: "", image: "" });
+  renderSafetyItems();
+  const input = safetyItemsList.querySelector(`[data-safety-index="${safetyItems.length - 1}"]`);
+  if (input) input.focus();
+  saveDraft();
+});
+
+safetyItemsList.addEventListener("input", (event) => {
+  const input = event.target.closest("[data-safety-index]");
+  if (!input) return;
+  safetyItems[Number(input.dataset.safetyIndex)].text = input.value;
+  renderPreviewSafetyItems();
+  saveDraft();
+});
+
+safetyItemsList.addEventListener("change", async (event) => {
+  const input = event.target.closest("[data-safety-image]");
+  if (!input || !input.files[0]) return;
+
+  const index = Number(input.dataset.safetyImage);
+  try {
+    safetyItems[index].image = await resizeImage(input.files[0]);
+  } catch {
+    saveStatus.textContent = "تعذر قراءة صورة الملاحظة. جرّب صورة أخرى.";
+    return;
+  }
+  renderSafetyItems();
+  saveDraft();
+});
+
+safetyItemsList.addEventListener("click", (event) => {
+  const removeButton = event.target.closest("[data-remove-safety]");
+  if (!removeButton) return;
+  safetyItems.splice(Number(removeButton.dataset.removeSafety), 1);
+  renderSafetyItems();
+  saveDraft();
+});
+
 form.addEventListener("input", (event) => {
   if (event.target.matches("[data-photo-index]")) {
     const index = Number(event.target.dataset.photoIndex);
@@ -193,19 +544,17 @@ form.addEventListener("input", (event) => {
       preparedByName;
     document.querySelector("#previewContractorName").textContent =
       form.elements.contractorName.value || "—";
-    document.querySelector("#previewWorkStatus").textContent =
-      form.elements.workStatus.value || "—";
-    document.querySelector("#previewProgressPercent").textContent =
-      form.elements.progressPercent.value ? `${form.elements.progressPercent.value}%` : "—";
+    updateProgressPreview();
 
-    const dateValue = form.elements.reportDate.value;
-    document.querySelector("#previewDate").textContent = dateValue
-      ? new Intl.DateTimeFormat("ar", { year: "numeric", month: "short", day: "numeric" }).format(
-          new Date(`${dateValue}T12:00:00`)
-        )
-      : "";
+    updateDatePreview(form.elements.reportDate.value);
+    updateStatementDatePreview(form.elements.statementDate.value);
   }
   saveStatus.textContent = "";
+  saveDraft();
+});
+
+form.elements.workStatus.addEventListener("change", () => {
+  updateProgressPreview();
   saveDraft();
 });
 
@@ -225,8 +574,13 @@ form.addEventListener("submit", (event) => {
 clearButton.addEventListener("click", () => {
   form.reset();
   form.elements.reportDate.value = new Date().toISOString().slice(0, 10);
+  form.elements.statementDate.value = form.elements.reportDate.value;
   photos = [];
-  logoData = "assets/consultant-logo.jpg";
+  workItems = [];
+  directionItems = [];
+  safetyItems = [];
+  logoData = "assets/alreef-letterhead.jpeg";
+  localStorage.removeItem(textDraftKey);
   localStorage.removeItem("siteReportDraft");
   saveStatus.textContent = "تم مسح التقرير.";
   updatePreview();
@@ -284,5 +638,4 @@ printButton.addEventListener("click", () => {
   }
 });
 
-readDraft();
-updatePreview();
+readDraft().finally(updatePreview);
