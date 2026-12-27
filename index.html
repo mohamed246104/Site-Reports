@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>تقرير موقع</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="assets/app-icon-192.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -20,7 +23,48 @@
         </div>
       </header>
 
-      <section class="workspace">
+      <section id="authPanel" class="auth-panel" aria-labelledby="authTitle">
+        <h2 id="authTitle">الدخول إلى تقرير الموقع</h2>
+        <p>سجّل الدخول لحفظ مسودة التقرير في حسابك على السحابة لمدة 24 ساعة.</p>
+        <form id="authForm">
+          <label>
+            البريد الإلكتروني
+            <input id="authEmail" type="email" autocomplete="email" required />
+          </label>
+          <label>
+            كلمة المرور
+            <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required />
+          </label>
+          <div class="auth-actions">
+            <button id="signInButton" class="save-button" type="submit">تسجيل الدخول</button>
+            <button id="signUpButton" class="clear-button" type="button">إنشاء حساب</button>
+          </div>
+        </form>
+        <p id="authStatus" class="save-status" role="status"></p>
+      </section>
+
+      <section id="accessPanel" class="auth-panel" aria-labelledby="accessTitle" hidden>
+        <h2 id="accessTitle">التحقق من صلاحية الدخول</h2>
+        <p id="accessStatus" class="save-status" role="status"></p>
+        <button id="refreshAccessButton" class="clear-button" type="button">تحقق من الموافقة</button>
+      </section>
+
+      <section id="approvalReviewPanel" class="auth-panel" aria-labelledby="approvalTitle" hidden>
+        <h2 id="approvalTitle">طلب انضمام جديد</h2>
+        <p id="approvalApplicant"></p>
+        <div class="auth-actions">
+          <button id="approveRequestButton" class="save-button" type="button">الموافقة على الحساب</button>
+          <button id="rejectRequestButton" class="clear-button" type="button">رفض الطلب</button>
+        </div>
+        <p id="approvalStatus" class="save-status" role="status"></p>
+      </section>
+
+      <div id="accountBar" class="account-bar" hidden>
+        <span id="accountEmail"></span>
+        <button id="signOutButton" class="clear-button" type="button">تسجيل الخروج</button>
+      </div>
+
+      <section id="workspace" class="workspace" hidden>
         <form id="reportForm" class="editor-panel">
           <h2>بيانات التقرير</h2>
           <div class="form-grid">
@@ -212,6 +256,7 @@
       </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
   </body>
 </html>
