@@ -1,4 +1,24 @@
 const form = document.querySelector("#reportForm");
+const workspace = document.querySelector("#workspace");
+const authPanel = document.querySelector("#authPanel");
+const authForm = document.querySelector("#authForm");
+const authEmail = document.querySelector("#authEmail");
+const authPassword = document.querySelector("#authPassword");
+const authStatus = document.querySelector("#authStatus");
+const accessPanel = document.querySelector("#accessPanel");
+const accessTitle = document.querySelector("#accessTitle");
+const accessStatus = document.querySelector("#accessStatus");
+const refreshAccessButton = document.querySelector("#refreshAccessButton");
+const approvalReviewPanel = document.querySelector("#approvalReviewPanel");
+const approvalApplicant = document.querySelector("#approvalApplicant");
+const approvalStatus = document.querySelector("#approvalStatus");
+const approveRequestButton = document.querySelector("#approveRequestButton");
+const rejectRequestButton = document.querySelector("#rejectRequestButton");
+const signInButton = document.querySelector("#signInButton");
+const signUpButton = document.querySelector("#signUpButton");
+const accountBar = document.querySelector("#accountBar");
+const accountEmail = document.querySelector("#accountEmail");
+const signOutButton = document.querySelector("#signOutButton");
 const galleryInput = document.querySelector("#galleryInput");
 const cameraInput = document.querySelector("#cameraInput");
 const photoList = document.querySelector("#photoList");
@@ -38,8 +58,19 @@ let safetyItems = [];
 let logoData = "assets/alreef-letterhead.jpeg";
 const consultantName = "الريف للاستشارات الهندسية ذ.م.م-ش.ش.و";
 const preparedByName = "م.محمد الزعبي";
-const textDraftKey = "siteReportTextDraft";
+const legacyTextDraftKey = "siteReportTextDraft";
+let textDraftKey = legacyTextDraftKey;
 const textDraftLifetime = 24 * 60 * 60 * 1000;
+const supabaseUrl = "https://doyyjrmljzxpumemfpyd.supabase.co";
+const supabasePublishableKey = "sb_publishable_z2fY_s_nN9GfzPVoAmUCpw_vBO4EIrF";
+const appRedirectUrl = "https://mohamed246104.github.io/Site-Reports/";
+const supabaseClient = window.supabase?.createClient(supabaseUrl, supabasePublishableKey);
+let currentUser = null;
+let handledUserId = null;
+let cloudSaveTimer = null;
+let pendingCloudDraft = null;
+let cloudSaveQueue = Promise.resolve();
+let approvalToken = new URLSearchParams(window.location.search).get("approval_token");
 
 form.elements.reportDate.value = new Date().toISOString().slice(0, 10);
 form.elements.statementDate.value = form.elements.reportDate.value;
@@ -343,9 +374,55 @@ function escapeHtml(value) {
   return element.innerHTML;
 }
 
+function scheduleCloudSave(draft) {
+  if (!currentUser) return;
+  pendingCloudDraft = draft;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(() => {
+    void flushCloudSave();
+  }, 700);
+}
+
+async function flushCloudSave() {
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = null;
+  const draft = pendingCloudDraft;
+  pendingCloudDraft = null;
+  if (!currentUser || !draft) return;
+
+  const userId = currentUser.id;
+  cloudSaveQueue = cloudSaveQueue
+    .catch(() => {})
+    .then(async () => {
+      const { error } = await supabaseClient.from("site_report_drafts").upsert(
+        {
+          user_id: userId,
+          draft,
+          updated_at: new Date(draft.savedAt || Date.now()).toISOString(),
+          expires_at: new Date(draft.expiresAt).toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
+      if (error) throw error;
+      if (currentUser?.id === userId) {
+        saveStatus.textContent = "تمت مزامنة المسودة النصية مع السحابة لمدة 24 ساعة. الصور لا تُحفظ.";
+        saveStatus.dataset.error = "false";
+      }
+    })
+    .catch((error) => {
+      console.error("Cloud draft save failed", error);
+      if (currentUser?.id === userId) {
+        saveStatus.textContent = "تعذرت مزامنة المسودة مع السحابة؛ بقيت على هذا الجهاز.";
+        saveStatus.dataset.error = "true";
+      }
+    });
+  await cloudSaveQueue;
+}
+
 function saveDraft(showStatus = false) {
   const draft = {
     expiresAt: Date.now() + textDraftLifetime,
+    savedAt: Date.now(),
     projectName: form.elements.projectName.value,
     contractorName: form.elements.contractorName.value,
     reportDate: form.elements.reportDate.value,
@@ -363,6 +440,8 @@ function saveDraft(showStatus = false) {
   } catch {
     saveStatus.textContent = "تعذر حفظ المسودة النصية على هذا الجهاز.";
   }
+
+  scheduleCloudSave(draft);
 
   if (showStatus) {
     saveStatus.textContent = "تم حفظ البيانات النصية لمدة يوم، والصور لا تُحفظ.";
@@ -571,7 +650,10 @@ form.addEventListener("submit", (event) => {
   saveDraft(true);
 });
 
-clearButton.addEventListener("click", () => {
+clearButton.addEventListener("click", async () => {
+  clearTimeout(cloudSaveTimer);
+  pendingCloudDraft = null;
+  await cloudSaveQueue;
   form.reset();
   form.elements.reportDate.value = new Date().toISOString().slice(0, 10);
   form.elements.statementDate.value = form.elements.reportDate.value;
@@ -581,7 +663,20 @@ clearButton.addEventListener("click", () => {
   safetyItems = [];
   logoData = "assets/alreef-letterhead.jpeg";
   localStorage.removeItem(textDraftKey);
+  localStorage.removeItem(legacyTextDraftKey);
   localStorage.removeItem("siteReportDraft");
+  if (currentUser) {
+    const { error } = await supabaseClient
+      .from("site_report_drafts")
+      .delete()
+      .eq("user_id", currentUser.id);
+    if (error) {
+      saveStatus.textContent = "تعذر حذف المسودة من السحابة.";
+      saveStatus.dataset.error = "true";
+      updatePreview();
+      return;
+    }
+  }
   saveStatus.textContent = "تم مسح التقرير.";
   updatePreview();
 });
@@ -638,4 +733,375 @@ printButton.addEventListener("click", () => {
   }
 });
 
-readDraft().finally(updatePreview);
+function resetReportState() {
+  form.reset();
+  form.elements.reportDate.value = new Date().toISOString().slice(0, 10);
+  form.elements.statementDate.value = form.elements.reportDate.value;
+  form.elements.consultantName.value = consultantName;
+  form.elements.preparedBy.value = preparedByName;
+  photos = [];
+  workItems = [];
+  directionItems = [];
+  safetyItems = [];
+  logoData = "assets/alreef-letterhead.jpeg";
+  updatePreview();
+}
+
+async function syncCloudDraft() {
+  const userId = currentUser.id;
+  let localDraft = null;
+  try {
+    const saved = localStorage.getItem(textDraftKey);
+    if (saved) {
+      localDraft = JSON.parse(saved);
+      if (!localDraft.expiresAt || Date.now() >= localDraft.expiresAt) {
+        localStorage.removeItem(textDraftKey);
+        localDraft = null;
+      }
+    }
+  } catch {
+    saveStatus.textContent = "تعذرت قراءة المسودة المحلية للمزامنة.";
+    saveStatus.dataset.error = "true";
+  }
+
+  const { data, error } = await supabaseClient
+    .from("site_report_drafts")
+    .select("draft, updated_at, expires_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (currentUser?.id !== userId) return;
+  if (error) {
+    saveStatus.textContent = "تعذر تحميل المسودة من السحابة.";
+    saveStatus.dataset.error = "true";
+    return;
+  }
+
+  let remoteDraft = null;
+  if (data) {
+    const expiresAt = Date.parse(data.expires_at);
+    if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
+      const { error: deleteError } = await supabaseClient
+        .from("site_report_drafts")
+        .delete()
+        .eq("user_id", userId);
+      if (deleteError) {
+        saveStatus.textContent = "انتهت صلاحية المسودة، لكن تعذر حذفها من السحابة.";
+        saveStatus.dataset.error = "true";
+        return;
+      }
+    } else {
+      remoteDraft = {
+        ...data.draft,
+        expiresAt,
+        savedAt: Date.parse(data.updated_at) || 0,
+      };
+    }
+  }
+
+  const localSavedAt = localDraft?.savedAt || (localDraft ? localDraft.expiresAt - textDraftLifetime : 0);
+  if (remoteDraft && (!localDraft || remoteDraft.savedAt >= localSavedAt)) {
+    applyDraft(remoteDraft);
+    try {
+      localStorage.setItem(textDraftKey, JSON.stringify(remoteDraft));
+    } catch {
+      saveStatus.textContent = "تم تحميل المسودة، لكن تعذر حفظ نسخة محلية.";
+      saveStatus.dataset.error = "true";
+    }
+    updatePreview();
+  } else if (localDraft) {
+    scheduleCloudSave(localDraft);
+  }
+}
+
+async function requestSiteReportApproval(userId) {
+  accessTitle.textContent = "بانتظار موافقة الإدارة";
+  accessStatus.textContent = "تم تأكيد بريدك. جارٍ إرسال طلب الموافقة إلى المدير...";
+  accessPanel.hidden = false;
+
+  const { data, error } = await supabaseClient.rpc("request_site_report_approval");
+  if (currentUser?.id !== userId) return;
+  if (error) {
+    console.error("Approval request failed", error);
+    accessStatus.textContent = "تعذر إرسال طلب الموافقة. راجع إعدادات البريد أو حاول لاحقًا.";
+    accessStatus.dataset.error = "true";
+    return;
+  }
+
+  const request = Array.isArray(data) ? data[0] : null;
+  if (!request) {
+    accessStatus.textContent = "تعذر إنشاء طلب الموافقة.";
+    accessStatus.dataset.error = "true";
+    return;
+  }
+
+  if (!request.notification_sent) {
+    accessStatus.textContent = "طلبك مسجّل وبانتظار موافقة المدير. تحقق من الحالة بعد قليل.";
+    accessStatus.dataset.error = "false";
+    return;
+  }
+
+  const approvalUrl = new URL(appRedirectUrl);
+  approvalUrl.searchParams.set("approval_token", request.approval_token);
+  const { error: emailError } = await supabaseClient.auth.signInWithOtp({
+    email: request.admin_email,
+    options: {
+      emailRedirectTo: approvalUrl.toString(),
+      shouldCreateUser: false,
+    },
+  });
+
+  if (currentUser?.id !== userId) return;
+  if (emailError) {
+    console.error("Approval notification failed", emailError);
+    accessStatus.textContent = "تم تسجيل طلبك، لكن تعذر إرسال تنبيه المدير. حاول مجددًا بعد 15 دقيقة.";
+    accessStatus.dataset.error = "true";
+    return;
+  }
+
+  accessStatus.textContent = "تم إرسال طلب الموافقة إلى المدير. سيظهر التقرير بعد موافقته.";
+  accessStatus.dataset.error = "false";
+}
+
+async function loadUserAccess(userId) {
+  workspace.hidden = true;
+  accessPanel.hidden = true;
+  approvalReviewPanel.hidden = true;
+  const { data: membership, error } = await supabaseClient
+    .from("site_report_members")
+    .select("status, role")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (currentUser?.id !== userId) return;
+  if (error || !membership) {
+    console.error("Membership check failed", error);
+    accessTitle.textContent = "تعذر التحقق من الحساب";
+    accessStatus.textContent = "لم نتمكن من قراءة صلاحية الدخول. حاول إعادة التحقق أو تواصل مع الإدارة.";
+    accessStatus.dataset.error = "true";
+    accessPanel.hidden = false;
+    return;
+  }
+
+  if (approvalToken) {
+    if (membership.role !== "admin" || membership.status !== "approved") {
+      accessTitle.textContent = "رابط خاص بالمدير";
+      accessStatus.textContent = "سجّل الدخول بحساب مدير التقرير لعرض طلب الموافقة.";
+      accessStatus.dataset.error = "true";
+      accessPanel.hidden = false;
+      return;
+    }
+
+    const { data, error: inspectError } = await supabaseClient.rpc(
+      "inspect_site_report_approval",
+      { p_token: approvalToken }
+    );
+    if (currentUser?.id !== userId) return;
+    const request = Array.isArray(data) ? data[0] : null;
+    if (inspectError || !request) {
+      approvalStatus.textContent = "رابط الموافقة غير صالح أو انتهت صلاحيته.";
+      approvalStatus.dataset.error = "true";
+      approvalApplicant.textContent = "";
+    } else {
+      approvalApplicant.textContent = `طلب دخول من: ${request.applicant_email}`;
+      approvalStatus.textContent = "راجع الطلب ثم اختر الموافقة أو الرفض.";
+      approvalStatus.dataset.error = "false";
+    }
+    approvalReviewPanel.hidden = false;
+    return;
+  }
+
+  if (membership.status === "approved") {
+    accessPanel.hidden = true;
+    workspace.hidden = false;
+    await readDraft();
+    await syncCloudDraft();
+    return;
+  }
+
+  accessPanel.hidden = false;
+  if (membership.status === "pending") {
+    await requestSiteReportApproval(userId);
+  } else {
+    accessTitle.textContent = "لم تتم الموافقة على الحساب";
+    accessStatus.textContent = "تم رفض طلب الدخول. تواصل مع مدير التطبيق إذا كنت تعتقد أن هذا بالخطأ.";
+    accessStatus.dataset.error = "true";
+  }
+}
+
+async function handleAuthSession(session) {
+  const nextUser = session?.user || null;
+  const nextUserId = nextUser?.id || null;
+  if (nextUserId === handledUserId) return;
+
+  handledUserId = nextUserId;
+  currentUser = nextUser;
+  pendingCloudDraft = null;
+  clearTimeout(cloudSaveTimer);
+  resetReportState();
+
+  if (!currentUser) {
+    workspace.hidden = true;
+    accountBar.hidden = true;
+    accessPanel.hidden = true;
+    approvalReviewPanel.hidden = true;
+    authPanel.hidden = false;
+    if (approvalToken) {
+      authStatus.textContent = "سجّل الدخول بحساب المدير لفتح طلب الموافقة.";
+      authStatus.dataset.error = "false";
+    }
+    return;
+  }
+
+  textDraftKey = `${legacyTextDraftKey}:${currentUser.id}`;
+  try {
+    if (!localStorage.getItem(textDraftKey)) {
+      const legacyDraft = localStorage.getItem(legacyTextDraftKey);
+      if (legacyDraft) {
+        localStorage.setItem(textDraftKey, legacyDraft);
+        localStorage.removeItem(legacyTextDraftKey);
+      }
+    }
+  } catch {
+    saveStatus.textContent = "تعذر تجهيز المسودة المحفوظة على هذا الجهاز.";
+    saveStatus.dataset.error = "true";
+  }
+
+  accountEmail.textContent = currentUser.email || "";
+  authPanel.hidden = true;
+  accountBar.hidden = false;
+  authStatus.textContent = "";
+  authStatus.dataset.error = "false";
+  await loadUserAccess(currentUser.id);
+}
+
+refreshAccessButton.addEventListener("click", async () => {
+  if (currentUser) await loadUserAccess(currentUser.id);
+});
+
+async function resolveApproval(decision) {
+  if (!approvalToken || !currentUser) return;
+
+  approveRequestButton.disabled = true;
+  rejectRequestButton.disabled = true;
+  approvalStatus.textContent = "جارٍ حفظ القرار...";
+  approvalStatus.dataset.error = "false";
+  const { data, error } = await supabaseClient.rpc("resolve_site_report_approval", {
+    p_token: approvalToken,
+    p_decision: decision,
+  });
+
+  if (error) {
+    console.error("Approval decision failed", error);
+    approvalStatus.textContent = "تعذر حفظ القرار. تحقق من صلاحيات المدير أو صلاحية الرابط.";
+    approvalStatus.dataset.error = "true";
+    approveRequestButton.disabled = false;
+    rejectRequestButton.disabled = false;
+    return;
+  }
+
+  approvalStatus.textContent =
+    data === "approved" ? "تمت الموافقة. أصبح بإمكان الموظف تسجيل الدخول." : "تم رفض الطلب.";
+  approvalStatus.dataset.error = "false";
+  approveRequestButton.disabled = true;
+  rejectRequestButton.disabled = true;
+  approvalToken = null;
+  history.replaceState(null, "", window.location.pathname);
+}
+
+approveRequestButton.addEventListener("click", () => {
+  void resolveApproval("approved");
+});
+
+rejectRequestButton.addEventListener("click", () => {
+  void resolveApproval("rejected");
+});
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabaseClient) {
+    authStatus.textContent = "تعذر تحميل مكتبة الاتصال بسوبا بيز.";
+    authStatus.dataset.error = "true";
+    return;
+  }
+
+  authStatus.textContent = "جارٍ تسجيل الدخول...";
+  authStatus.dataset.error = "false";
+  signInButton.disabled = true;
+  signUpButton.disabled = true;
+  try {
+    const { error } = await supabaseClient.auth.signInWithPassword({
+      email: authEmail.value.trim(),
+      password: authPassword.value,
+    });
+    if (error) throw error;
+  } catch (error) {
+    console.error("Sign in failed", error);
+    authStatus.textContent = "تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.";
+    authStatus.dataset.error = "true";
+  } finally {
+    signInButton.disabled = false;
+    signUpButton.disabled = false;
+  }
+});
+
+signUpButton.addEventListener("click", async () => {
+  if (!supabaseClient || !authForm.reportValidity()) return;
+
+  authStatus.textContent = "جارٍ إنشاء الحساب...";
+  authStatus.dataset.error = "false";
+  signInButton.disabled = true;
+  signUpButton.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: authEmail.value.trim(),
+      password: authPassword.value,
+      options: { emailRedirectTo: appRedirectUrl },
+    });
+    if (error) throw error;
+    if (!data.session) {
+      authStatus.textContent = "تم إنشاء الحساب. افتح رسالة التحقق في بريدك الإلكتروني ثم سجّل الدخول.";
+    }
+  } catch (error) {
+    console.error("Sign up failed", error);
+    authStatus.textContent = "تعذر إنشاء الحساب. تحقق من البيانات وحاول مرة أخرى.";
+    authStatus.dataset.error = "true";
+  } finally {
+    signInButton.disabled = false;
+    signUpButton.disabled = false;
+  }
+});
+
+signOutButton.addEventListener("click", async () => {
+  await flushCloudSave();
+  await cloudSaveQueue;
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) throw error;
+  } catch (error) {
+    console.error("Sign out failed", error);
+    saveStatus.textContent = "تعذر تسجيل الخروج.";
+    saveStatus.dataset.error = "true";
+  }
+});
+
+if (supabaseClient) {
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    setTimeout(() => {
+      void handleAuthSession(session);
+    }, 0);
+  });
+  supabaseClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      authStatus.textContent = "تعذر التحقق من جلسة الدخول.";
+      authStatus.dataset.error = "true";
+      return;
+    }
+    void handleAuthSession(data.session);
+  });
+} else {
+  authStatus.textContent = "تعذر الاتصال بسوبا بيز. تحقق من الاتصال بالإنترنت ثم أعد تحميل الصفحة.";
+  authStatus.dataset.error = "true";
+}
+
+updatePreview();

@@ -44,6 +44,62 @@ textarea {
   gap: 8px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.auth-panel {
+  width: min(460px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid #dce4e0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 34px rgba(31, 55, 47, 0.08);
+}
+
+.auth-panel h2 {
+  margin-bottom: 8px;
+  color: #34584e;
+}
+
+.auth-panel > p:not(.save-status) {
+  color: #607065;
+  line-height: 1.6;
+}
+
+.auth-panel form {
+  display: grid;
+  gap: 14px;
+}
+
+.auth-actions,
+.account-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.account-bar {
+  justify-content: flex-start;
+  margin: 0 0 16px;
+  color: #607065;
+  font-size: 0.9rem;
+}
+
+.auth-panel .save-status {
+  text-align: right;
+}
+
+.save-status[data-error="true"] {
+  color: #a33a32;
+}
+
+.auth-panel button:disabled,
+.account-bar button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
 
 .eyebrow {
   margin: 0 0 5px;
@@ -880,6 +936,8 @@ button {
   }
 
   .toolbar,
+  .auth-panel,
+  .account-bar,
   .editor-panel,
   .preview-label {
     display: none;
